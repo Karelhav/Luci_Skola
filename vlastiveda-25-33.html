@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vlastivěda str. 25–33</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --card: #fff; --ink: #222; --muted: #6b6b6b;
+    --accent: #2f6fdd; --ok: #1f9d55; --bad: #d64545; --line: #e3e0d8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 18px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 820px; margin: 0 auto; padding: 16px; }
+  header a { color: var(--accent); text-decoration: none; }
+  h1 { font-size: 1.6rem; margin: 8px 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  #bar {
+    position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 8px 0 10px;
+    display: flex; align-items: center; gap: 12px; font-weight: 600;
+  }
+  #bar .track { flex: 1; height: 10px; background: #e3e0d8; border-radius: 6px; overflow: hidden; }
+  #bar .fill { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+  section {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px; margin-bottom: 16px;
+  }
+  h2 { font-size: 1.15rem; margin: 0 0 12px; }
+  .item {
+    padding: 10px 12px; border-radius: 10px; border: 2px solid transparent; background: #faf9f6;
+    margin-bottom: 10px;
+  }
+  .item.ok { border-color: var(--ok); background: #eefaf2; }
+  .item.bad { border-color: var(--bad); background: #fdf0f0; }
+  .q { margin: 0 0 8px; font-weight: 600; }
+  .opts { display: grid; gap: 6px; }
+  .opt {
+    display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px;
+    border: 1px solid #ccc; background: #fff; cursor: pointer;
+  }
+  .opt input { width: 22px; height: 22px; margin: 0; flex: none; }
+  .opt.right { border: 2px solid var(--ok); background: #dff5e7; font-weight: 600; }
+  .opt.wrong { border: 2px solid var(--bad); background: #fbdcdc; text-decoration: line-through; }
+  .done .opt { cursor: default; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .row .term { font-weight: 600; min-width: 150px; }
+  .row.right select { border: 2px solid var(--ok); background: #dff5e7; }
+  .row.wrong select { border: 2px solid var(--bad); background: #fbdcdc; }
+  input[type=text], select {
+    font: inherit; padding: 6px 8px; border: 1px solid #bbb; border-radius: 8px; background: #fff;
+  }
+  input[type=text] { width: 120px; text-align: center; }
+  select { max-width: 100%; }
+  .line { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .fb { margin-top: 8px; font-size: .98rem; font-weight: 600; }
+  .fb.ok { color: var(--ok); }
+  .fb.bad { color: var(--bad); }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 8px 0 24px; }
+  button {
+    font: inherit; font-weight: 600; padding: 10px 20px; border-radius: 12px; border: none;
+    background: var(--accent); color: #fff; cursor: pointer;
+  }
+  button:disabled { background: #b9c7e6; cursor: default; }
+  button.small { padding: 6px 14px; font-size: .95rem; }
+  button.secondary { background: #e7e4dc; color: var(--ink); }
+  #result {
+    display: none; background: var(--card); border: 2px solid var(--accent); border-radius: 14px;
+    padding: 16px; margin-bottom: 16px; font-size: 1.2rem;
+  }
+  #result strong { font-size: 1.6rem; }
+</style>
+</head>
+<body>
+<main>
+  <header><a href="index.html">← Zpět na seznam testů</a></header>
+  <h1>Vlastivěda – str. 25–33</h1>
+  <p class="sub">Národní obrození · Rok 1848 · Stroje ovládly život · Národ sobě</p>
+
+  <div id="bar"><span id="score">0 bodů</span><div class="track"><div class="fill" id="fill"></div></div><span id="count"></span></div>
+
+  <div id="test"></div>
+
+  <div id="result"></div>
+  <div class="actions">
+    <button id="reset" class="secondary">Začít znovu</button>
+  </div>
+</main>
+
+<script>
+// Test definition. Every item is worth 1 point (each row of a "match" item counts separately).
+// type "mc": multiple choice, the FIRST option is the correct one (options are shuffled on screen).
+// type "text": short typed answer; ans is a list of accepted answers.
+// type "match": pick the right answer for each term from a drop-down.
+// Feedback is shown right after each answer; the answer is then locked.
+const TEST = [
+  {
+    title: "1. Obrození měšťanské společnosti (str. 25–27)",
+    items: [
+      { type: "mc", q: "Co napomáhalo nástupu kapitalismu?",
+        opts: ["rozvoj hospodářství – manufaktury a počátky strojové výroby", "války s Turky", "stavba hradů", "morové epidemie"] },
+      { type: "mc", q: "Kolik lidí žilo v českých zemích koncem 18. století?",
+        opts: ["asi 4 miliony", "asi 10 milionů", "asi 400 tisíc", "asi 1 milion"] },
+      { type: "mc", q: "Kde žila většina obyvatel?",
+        opts: ["na venkově", "ve velkých městech", "na hradech", "v klášterech"] },
+      { type: "match", q: "Přiřaď k městu, kolik mělo tehdy obyvatel:",
+        rows: [["Praha", "70 tisíc"], ["Brno", "20 tisíc"], ["většina ostatních měst", "2–5 tisíc"]] },
+      { type: "mc", q: "Kterých obyvatel bylo v habsburské monarchii nejvíc (48 %)?",
+        opts: ["Slovanů", "Němců", "Maďarů", "Italů"] },
+      { type: "mc", q: "Proč bylo rozhodnuto, že jedinou úřední řečí bude němčina?",
+        opts: ["ve Vídni, odkud vládli Habsburkové, se mluvilo německy a důstojníci ani úředníci si nerozuměli",
+               "protože čeština byla zakázána papežem", "protože Češi neuměli číst", "protože to chtěli Maďaři"] },
+      { type: "mc", q: "Jak se říká období, kdy se v úřadech, armádě a vyšších školách mluvilo jen německy?",
+        opts: ["poněmčování", "obrození", "osvícenství", "absolutismus"] },
+      { type: "mc", q: "Kdo mezi sebou dál mluvil česky?",
+        opts: ["prostí lidé ve městech a hlavně poddaní na venkově", "šlechta", "důstojníci v armádě", "úředníci ve Vídni"] },
+      { type: "text", q: "Ve kterém roce bylo zrušeno nevolnictví?", ans: ["1781"], ph: "rok" },
+      { type: "mc", q: "Jak říkáme lidem, kteří začali zachraňovat češtinu a probouzeli český národ?",
+        opts: ["vlastenci neboli národní buditelé", "cechmistři", "osvícenci", "nevolníci"] },
+      { type: "mc", q: "Jak se jmenovalo první české knihkupectví a vydavatelství v Praze?",
+        opts: ["Česká expedice", "Bouda", "Národní divadlo", "Sokol"] },
+      { type: "mc", q: "Jak se říkalo dřevěné budově na dnešním Václavském náměstí, kde se hrálo česky?",
+        opts: ["Bouda", "Česká expedice", "Stavovské divadlo", "Špilberk"] },
+      { type: "mc", q: "Kdo vymyslel loutkovou postavičku Kašpárka?",
+        opts: ["Matěj Kopecký", "Josef Kajetán Tyl", "František Palacký", "Mikoláš Aleš"] },
+      { type: "mc", q: "Co napsal František Palacký?",
+        opts: ["Dějiny národu českého v Čechách a v Moravě", "Fidlovačku", "Babičku", "Libuši"] },
+      { type: "match", q: "Píseň Kde domov můj – přiřaď:",
+        rows: [["napsal text", "Josef Kajetán Tyl"], ["složil hudbu", "František Škroup"], ["poprvé zazněla", "v roce 1834"], ["česká státní hymna je od", "roku 1993"]] },
+      { type: "mc", q: "Ve které hře poprvé zazněla píseň Kde domov můj?",
+        opts: ["Fidlovačka aneb Žádný hněv a žádná rvačka", "Prodaná nevěsta", "Libuše", "Kytice"] },
+      { type: "mc", q: "Co udělal J. K. Tyl, když mu úřady divadlo rozpustily?",
+        opts: ["založil kočovnou společnost a hrál po venkově", "odjel do Ameriky", "přestal hrát divadlo", "začal psát německy"] },
+      { type: "mc", q: "Kde vznikla první muzea?",
+        opts: ["v Opavě, v Brně a v Praze", "v Plzni a Táboře", "ve Vídni", "v Kladně a Ostravě"] },
+      { type: "mc", q: "Co jsou ochotnická divadla?",
+        opts: ["divadla, kde hrají amatéři bez nároku na odměnu", "divadla jen pro šlechtu", "loutková divadla", "divadla, kde se hraje jen německy"] },
+      { type: "mc", q: "Jaký nový tanec vznikl v polovině 19. století v Čechách?",
+        opts: ["polka", "valčík", "menuet", "tango"] },
+    ],
+  },
+  {
+    title: "2. Z poddaného člověka občan – rok 1848 (str. 28–29)",
+    items: [
+      { type: "mc", q: "Co je ústava (konstituce)?",
+        opts: ["základní zákon země, podle kterého musí žít všichni, i panovníci", "seznam daní", "rozkaz císaře armádě", "kniha o dějinách"] },
+      { type: "mc", q: "Co je petice?",
+        opts: ["písemná žádost úřadu nebo panovníkovi", "zákaz knih", "vojenský oddíl", "druh daně"] },
+      { type: "mc", q: "Co je cenzura?",
+        opts: ["úřední kontrola všech informací a zpráv", "sčítání obyvatel", "volba starosty", "výroba novin"] },
+      { type: "mc", q: "Jak se říkalo oddílům, které si lidé v roce 1848 vytvářeli, když se ozbrojili?",
+        opts: ["národní gardy", "cechy", "spolky", "Sokol"] },
+      { type: "mc", q: "Co NEŽÁDALI Češi v petici v březnu 1848?",
+        opts: ["zrušení češtiny", "zrušení roboty", "zrušení cenzury", "stejná práva pro všechny občany"] },
+      { type: "mc", q: "Kdy vypukly pouliční bouře v Praze?",
+        opts: ["v červnu 1848", "v březnu 1848", "v roce 1781", "v roce 1867"] },
+      { type: "mc", q: "Po kolika dnech se povstalci v Praze vzdali?",
+        opts: ["po šesti dnech", "po jednom dni", "po měsíci", "po roce"] },
+      { type: "mc", q: "Kterému hradu se říká „vězení národů“?",
+        opts: ["Špilberk v Brně", "Karlštejn", "Pražský hrad", "Křivoklát"] },
+      { type: "mc", q: "Co bylo jediným úspěchem revoluce v roce 1848?",
+        opts: ["zrušení poddanství a roboty", "samostatný český stát", "zrušení němčiny", "nový český král"] },
+      { type: "mc", q: "Kolik let bylo Františku Josefovi I., když nastoupil na trůn?",
+        opts: ["18", "8", "40", "68"] },
+      { type: "mc", q: "Jak dlouho vládl František Josef I.?",
+        opts: ["téměř 68 let", "6 let", "18 let", "100 let"] },
+      { type: "mc", q: "Co znamená vládnout absolutisticky?",
+        opts: ["vládnout sám, bez ohledu na ústavu a zástupce lidu", "vládnout spolu s lidem", "nevládnout vůbec", "vládnout jen v Uhrách"] },
+      { type: "mc", q: "Kdo byl Karel Havlíček Borovský?",
+        opts: ["novinář, kterého odvezli do vyhnanství v Alpách", "hudební skladatel", "císař", "vynálezce"] },
+      { type: "mc", q: "Koho si začali občané po roce 1848 sami volit?",
+        opts: ["starosty a obecní výbory", "krále", "rychtáře z vrchnosti", "faráře"] },
+      { type: "mc", q: "Kdo odvedl velkou práci pro zrovnoprávnění žen?",
+        opts: ["Božena Němcová", "Marie Terezie", "Josef Mánes", "Emil Škoda"] },
+    ],
+  },
+  {
+    title: "3. Stroje ovládly život (str. 30–31)",
+    items: [
+      { type: "mc", q: "Co bylo zrušeno, takže lidé mohli svobodně podnikat?",
+        opts: ["cechy", "školy", "železnice", "továrny"] },
+      { type: "match", q: "Přiřaď, kde se co rozvíjelo:",
+        rows: [["textilní průmysl", "Liberecko a Brněnsko"], ["Škodovy závody", "Plzeň"], ["Laurin a Klement", "Mladá Boleslav"], ["Vítkovické železárny", "Ostrava"], ["huť Poldi", "Kladno"]] },
+      { type: "mc", q: "Kdo založil Škodovy závody?",
+        opts: ["inženýr Emil Škoda", "František Křižík", "Václav Laurin", "T. G. Masaryk"] },
+      { type: "mc", q: "Co vyráběli Laurin a Klement nejdříve?",
+        opts: ["jízdní kola a motocykly", "lodě", "letadla", "tramvaje"] },
+      { type: "text", q: "Ve kterém roce byl v českých zemích vyroben první automobil?", ans: ["1897"], ph: "rok" },
+      { type: "mc", q: "Jak se jmenoval první automobil vyrobený v Kopřivnici?",
+        opts: ["Präsident", "Škoda", "Tatra", "Laurin"] },
+      { type: "mc", q: "Proč vznikaly hutě poblíž dolů na černé uhlí?",
+        opts: ["hutě potřebují hodně uhlí, aby vyrobily železo", "protože tam byla nejhezčí příroda", "protože tam bydlel císař", "protože tam byly řeky na plavbu"] },
+      { type: "mc", q: "Co vyráběl chemický průmysl pro zemědělce?",
+        opts: ["umělá hnojiva", "traktory", "semena", "pluhy"] },
+      { type: "mc", q: "Proč se začala používat elektřina?",
+        opts: ["byla mnohem výkonnější než pára a dala se zavést skoro všude", "byla zadarmo", "pára byla zakázána", "elektřina nepotřebovala dráty"] },
+      { type: "mc", q: "Co vynalezl František Křižík?",
+        opts: ["obloukovou lampu", "parní stroj", "lodní šroub", "ruchadlo"] },
+      { type: "mc", q: "Kde postavil Křižík první elektrifikovanou železnici?",
+        opts: ["z Tábora do Bechyně", "z Prahy do Brna", "z Českých Budějovic do Lince", "z Plzně do Prahy"] },
+      { type: "mc", q: "Co se z českých zemí vyváželo do celého světa?",
+        opts: ["pivo a cukr", "banány a káva", "zlato a diamanty", "ropa"] },
+      { type: "mc", q: "Který pivovar se stal nejznámějším?",
+        opts: ["Prazdroj Plzeň", "Budvar", "Staropramen", "Velkopopovický"] },
+      { type: "mc", q: "Čím byly taženy první tramvaje?",
+        opts: ["koňmi", "parní lokomotivou", "lidmi", "elektřinou"] },
+      { type: "mc", q: "Kolik hodin denně musela většina dělníků pracovat?",
+        opts: ["10–12 hodin", "4 hodiny", "6 hodin", "20 hodin"] },
+    ],
+  },
+  {
+    title: "4. Národ sobě (str. 32–33)",
+    items: [
+      { type: "mc", q: "Jaké spolky začaly vznikat, když císař uvolnil poměry?",
+        opts: ["čtenářské, pěvecké a divadelní", "jen vojenské", "jen německé", "žádné"] },
+      { type: "text", q: "Ve kterém roce vznikl Sokol?", ans: ["1862"], ph: "rok" },
+      { type: "mc", q: "Kdo založil Sokol?",
+        opts: ["Miroslav Tyrš a Jindřich Fügner", "Laurin a Klement", "Palacký a Tyl", "Smetana a Dvořák"] },
+      { type: "mc", q: "Jak se jmenovala velká veřejná cvičení Sokola?",
+        opts: ["slety", "bály", "pouti", "jarmarky"] },
+      { type: "mc", q: "Proč se českým politikům nepodařilo získat samosprávu?",
+        opts: ["vyvolávala odpor Němců žijících v českých zemích", "nechtěli ji Češi", "zakázal ji papež", "nebyli na ni peníze"] },
+      { type: "text", q: "Ve kterém roce vzniklo Rakousko-Uhersko?", ans: ["1867"], ph: "rok" },
+      { type: "mc", q: "Kdo si vymohl vyrovnání a rozdělení monarchie na dvě části?",
+        opts: ["Maďaři", "Češi", "Italové", "Rumuni"] },
+      { type: "mc", q: "Jak se prodloužila povinná školní docházka?",
+        opts: ["ze šesti na osm let", "ze čtyř na šest let", "z osmi na deset let", "nezměnila se"] },
+      { type: "mc", q: "Co znamená, že lidé byli gramotní?",
+        opts: ["uměli číst, psát a počítat", "uměli německy", "byli bohatí", "chodili do Sokola"] },
+      { type: "text", q: "Od kterého roku měli Češi svou univerzitu?", ans: ["1882"], ph: "rok" },
+      { type: "mc", q: "Kde se narodil T. G. Masaryk?",
+        opts: ["v Hodoníně", "v Praze", "v Plzni", "ve Vídni"] },
+      { type: "mc", q: "Čemu se Masaryk učil, než odešel studovat?",
+        opts: ["kovářem", "pekařem", "krejčím", "sedlářem"] },
+      { type: "mc", q: "Za co se Masaryk nakonec postavil do čela boje?",
+        opts: ["za samostatný český národní stát", "za zachování absolutismu", "za zrušení škol", "za němčinu"] },
+      { type: "mc", q: "Odkud pochází pozdrav „Nazdar!“?",
+        opts: ["z nápisu na pokladničkách: Na zdar Národního divadla!", "od Sokola", "od Masaryka", "z hymny"] },
+      { type: "mc", q: "Pod jakým heslem se sbíraly peníze na opravu Národního divadla po požáru?",
+        opts: ["Národ sobě", "V práci a vědění je naše spasení", "Kde domov můj", "Žádný hněv a žádná rvačka"] },
+      { type: "match", q: "Národní divadlo – přiřaď:",
+        rows: [["znovu otevřeno", "v roce 1883"], ["první opera", "Libuše"], ["autor opery", "Bedřich Smetana"], ["výzdoba (sochař a malíř)", "Myslbek a Aleš"]] },
+      { type: "match", q: "Přiřaď umělce k jeho dílu:",
+        rows: [["Josef Václav Myslbek", "socha sv. Václava"], ["Josef Mánes", "výzdoba orloje"], ["Antonín Dvořák", "hudba uznávaná v Evropě i v Americe"]] },
+      { type: "mc", q: "Kdo razil heslo „V práci a vědění je naše spasení“?",
+        opts: ["František Palacký", "T. G. Masaryk", "Josef Kajetán Tyl", "Karel Havlíček Borovský"] },
+      { type: "mc", q: "Co byl krejcárek?",
+        opts: ["drobná kovová mince", "malý kříž", "dětská hra", "druh chleba"] },
+    ],
+  },
+];
+
+// Grade scale by percentage of the maximum.
+const GRADES = [[0.9, 1], [0.75, 2], [0.5, 3], [0.3, 4], [0, 5]];
+
+const root = document.getElementById("test");
+let score = 0, answered = 0, maxPts = 0;
+
+function el(tag, attrs = {}, text) {
+  const e = document.createElement(tag);
+  Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function shuffle(a) {
+  const b = a.slice();
+  for (let i = b.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [b[i], b[j]] = [b[j], b[i]];
+  }
+  return b;
+}
+
+function pointsOf(it) { return it.type === "match" ? it.rows.length : 1; }
+
+function updateBar() {
+  document.getElementById("score").textContent = score + " " + (score === 1 ? "bod" : score >= 2 && score <= 4 ? "body" : "bodů");
+  document.getElementById("count").textContent = answered + " / " + maxPts;
+  document.getElementById("fill").style.width = (maxPts ? (answered / maxPts) * 100 : 0) + "%";
+  if (answered === maxPts) showResult();
+}
+
+// Mark an item as answered and show the correct answer right away.
+function finish(it, gained, fixText) {
+  score += gained;
+  answered += pointsOf(it);
+  const ok = gained === pointsOf(it);
+  it.box.classList.add("done", ok ? "ok" : "bad");
+  const fb = el("div", { class: "fb " + (ok ? "ok" : "bad") }, ok ? "✔ Správně!" : "✘ " + fixText);
+  it.box.appendChild(fb);
+  updateBar();
+}
+
+function render() {
+  root.innerHTML = "";
+  score = 0; answered = 0; maxPts = 0;
+  document.getElementById("result").style.display = "none";
+  let qNo = 0;
+  TEST.forEach((sec, si) => {
+    const s = el("section");
+    s.appendChild(el("h2", {}, sec.title));
+    sec.items.forEach((it, ii) => {
+      qNo++;
+      maxPts += pointsOf(it);
+      const box = el("div", { class: "item" });
+      it.box = box;
+      box.appendChild(el("p", { class: "q" }, qNo + ". " + it.q));
+
+      if (it.type === "mc") {
+        const opts = el("div", { class: "opts" });
+        const name = "q" + si + "_" + ii;
+        const labels = [];
+        shuffle(it.opts).forEach((o) => {
+          const lab = el("label", { class: "opt" });
+          const r = el("input", { type: "radio", name, value: o });
+          r.addEventListener("change", () => {
+            opts.querySelectorAll("input").forEach((x) => (x.disabled = true));
+            const correct = o === it.opts[0];
+            labels.forEach(([l, v]) => { if (v === it.opts[0]) l.classList.add("right"); });
+            if (!correct) lab.classList.add("wrong");
+            finish(it, correct ? 1 : 0, "Správně je: " + it.opts[0]);
+          });
+          lab.append(r, el("span", {}, o));
+          labels.push([lab, o]);
+          opts.appendChild(lab);
+        });
+        box.appendChild(opts);
+
+      } else if (it.type === "text") {
+        const line = el("div", { class: "line" });
+        const input = el("input", { type: "text", inputmode: "numeric", autocomplete: "off", placeholder: it.ph || "" });
+        const btn = el("button", { class: "small" }, "Zkontrolovat");
+        const check = () => {
+          const v = input.value.trim().replace(/\s+/g, "").toLowerCase();
+          if (!v) { input.focus(); return; }
+          input.disabled = true; btn.disabled = true;
+          const ok = it.ans.some((a) => a.toLowerCase() === v);
+          finish(it, ok ? 1 : 0, "Správně je: " + it.ans[0]);
+        };
+        btn.addEventListener("click", check);
+        input.addEventListener("keydown", (e) => { if (e.key === "Enter") check(); });
+        line.append(input, btn);
+        box.appendChild(line);
+
+      } else if (it.type === "match") {
+        const answers = shuffle(it.rows.map((r) => r[1]));
+        const rows = [];
+        const btn = el("button", { class: "small" }, "Zkontrolovat");
+        btn.disabled = true;
+        const sels = it.rows.map(([term]) => {
+          const row = el("div", { class: "row" });
+          row.appendChild(el("span", { class: "term" }, term + ":"));
+          const sel = el("select");
+          sel.appendChild(el("option", { value: "" }, "– vyber –"));
+          answers.forEach((m) => sel.appendChild(el("option", { value: m }, m)));
+          sel.addEventListener("change", () => { btn.disabled = sels.some((x) => !x.value); });
+          row.appendChild(sel);
+          box.appendChild(row);
+          rows.push(row);
+          return sel;
+        });
+        btn.addEventListener("click", () => {
+          btn.disabled = true;
+          let gained = 0;
+          const wrong = [];
+          it.rows.forEach(([term, ans], k) => {
+            sels[k].disabled = true;
+            if (sels[k].value === ans) { gained++; rows[k].classList.add("right"); }
+            else { rows[k].classList.add("wrong"); wrong.push(term + " → " + ans); }
+          });
+          finish(it, gained, "Správně je: " + wrong.join("; ") + " (" + gained + " z " + it.rows.length + " bodů)");
+        });
+        box.appendChild(btn);
+      }
+      s.appendChild(box);
+    });
+    root.appendChild(s);
+  });
+  updateBar();
+}
+
+function showResult() {
+  const grade = GRADES.find(([p]) => score >= Math.ceil(p * maxPts))[1];
+  const r = document.getElementById("result");
+  r.style.display = "block";
+  r.innerHTML = "";
+  r.append("Hotovo! Výsledek: ", el("strong", {}, score + " / " + maxPts), " bodů · známka ", el("strong", {}, String(grade)));
+  r.scrollIntoView({ behavior: "smooth" });
+}
+
+document.getElementById("reset").addEventListener("click", () => {
+  render();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+render();
+</script>
+</body>
+</html>
